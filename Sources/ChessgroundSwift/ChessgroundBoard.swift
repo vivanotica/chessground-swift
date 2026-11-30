@@ -69,25 +69,32 @@ public struct ChessgroundBoard: View {
                                 }
                             }
                             .onEnded { value in
-                                defer { gestureOrigin = nil; dragPoint = nil }
-                                #if os(iOS)
-                                if touchDrawingActive { return }
-                                #endif
-                                guard let origin = gestureOrigin else { return }
-                                if !ground.canDrag(origin) {
-                                    ground.selectSquare(origin)
-                                    return
-                                }
-                                guard let destination = ground.square(at: value.location, in: bounds) else {
-                                    if ground.deleteOnDropOff, dragPoint != nil {
-                                        ground.setPieces([origin: nil])
+                                var transaction = Transaction()
+                                // A dragged piece has already followed the pointer. Commit its
+                                // position and remove the drag preview without animating again.
+                                // disablesAnimations also overrides the piece layer's implicit animations.
+                                transaction.disablesAnimations = dragPoint != nil
+                                withTransaction(transaction) {
+                                    defer { gestureOrigin = nil; dragPoint = nil }
+                                    #if os(iOS)
+                                    if touchDrawingActive { return }
+                                    #endif
+                                    guard let origin = gestureOrigin else { return }
+                                    if !ground.canDrag(origin) {
+                                        ground.selectSquare(origin)
+                                        return
                                     }
-                                    return
-                                }
-                                if origin == destination || dragPoint == nil {
-                                    ground.selectSquare(destination)
-                                } else if !ground.userMove(origin, destination) {
-                                    ground.selectSquare(destination)
+                                    guard let destination = ground.square(at: value.location, in: bounds) else {
+                                        if ground.deleteOnDropOff, dragPoint != nil {
+                                            ground.setPieces([origin: nil])
+                                        }
+                                        return
+                                    }
+                                    if origin == destination || dragPoint == nil {
+                                        ground.selectSquare(destination)
+                                    } else if !ground.userMove(origin, destination) {
+                                        ground.selectSquare(destination)
+                                    }
                                 }
                             })
                         #if os(iOS)
