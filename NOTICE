@@ -1,0 +1,5 @@
+ChessgroundSwift is a native Swift adaptation of lichess-org/chessground.
+Upstream source: https://github.com/lichess-org/chessground
+Upstream revision reviewed: b4f605018e1043640c917e82a74b214cb58e4a05
+Upstream license: GNU General Public License, version 3 or later.
+The license text is included in LICENSE.
