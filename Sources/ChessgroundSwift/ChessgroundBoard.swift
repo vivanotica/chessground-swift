@@ -338,10 +338,7 @@ public struct ChessgroundBoard: View {
                         .foregroundColor(Color(hex: shape.labelColor ?? "#ffffff"))
                     context.draw(text, at: ground.center(of: shape.destination ?? shape.origin, in: bounds))
                 }
-                if let piece = shape.piece {
-                    let text = Text(piece.unicodeSymbol).font(.system(size: bounds.width / 10))
-                    context.draw(text, at: ground.center(of: shape.destination ?? shape.origin, in: bounds))
-                }
+
             }
         }
         .opacity(below ? 1 : 0.6)
@@ -350,6 +347,17 @@ public struct ChessgroundBoard: View {
 
     @ViewBuilder
     private func customShapeLayer(bounds: CGRect, below: Bool) -> some View {
+        let annotations = (ground.autoShapes + ground.shapes).filter { $0.below == below }
+        ForEach(Array(annotations.enumerated()), id: \.offset) { _, shape in
+            if let piece = shape.piece {
+                pieceView(piece, cell: bounds.width / 8 * max(0, shape.pieceScale))
+                    .opacity(0.3)
+                    .position(ground.center(of: shape.origin, in: bounds))
+                    .allowsHitTesting(false)
+            }
+        }
+        SVGAnnotations(shapes: annotations, ground: ground, bounds: bounds)
+            .allowsHitTesting(false)
         if let customShapeContent {
             let shapes = (ground.autoShapes + ground.shapes).filter { $0.below == below && $0.customID != nil }
             ForEach(Array(shapes.enumerated()), id: \.offset) { _, shape in

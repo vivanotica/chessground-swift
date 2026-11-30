@@ -150,6 +150,16 @@ public enum MovableColor: Equatable, Sendable {
 
 public enum RanksPosition: Sendable { case left, right }
 
+public struct DrawSVG: Equatable, Sendable {
+    public enum Center: Sendable { case origin, destination, label }
+    public var html: String
+    public var center: Center
+    public init(html: String, center: Center = .origin) {
+        self.html = html
+        self.center = center
+    }
+}
+
 public struct DrawShape: Equatable, Sendable {
     public var origin: Square
     public var destination: Square?
@@ -161,11 +171,17 @@ public struct DrawShape: Equatable, Sendable {
     public var below: Bool
     public var piece: Piece?
     public var customID: String?
+    public var customSVG: DrawSVG?
+    public var pieceScale: Double
+    public var glyph: String?
+    public var glyphStack: Int
 
     public init(origin: Square, destination: Square? = nil, brush: String? = "green",
                 lineWidth: Double? = nil, highlightColor: String? = nil,
                 label: String? = nil, labelColor: String? = nil, below: Bool = false,
-                piece: Piece? = nil, customID: String? = nil) {
+                piece: Piece? = nil, customID: String? = nil,
+                customSVG: DrawSVG? = nil, pieceScale: Double = 1,
+                glyph: String? = nil, glyphStack: Int = 0) {
         self.origin = origin
         self.destination = destination
         self.brush = brush
@@ -176,6 +192,10 @@ public struct DrawShape: Equatable, Sendable {
         self.below = below
         self.piece = piece
         self.customID = customID
+        self.customSVG = customSVG
+        self.pieceScale = pieceScale
+        self.glyph = glyph
+        self.glyphStack = glyphStack
     }
 }
 

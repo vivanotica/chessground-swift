@@ -1,8 +1,31 @@
 import XCTest
+import Foundation
 @testable import ChessgroundSwift
 
 @MainActor
 final class ChessgroundTests: XCTestCase {
+    func testUpstreamGlyphResourcesAreValidSVG() {
+        XCTAssertEqual(ChessgroundGlyphs.svg.count, 44)
+        for (symbol, fragment) in ChessgroundGlyphs.svg {
+            let data = Data("<svg xmlns='http://www.w3.org/2000/svg'>\(fragment)</svg>".utf8)
+            let parser = XMLParser(data: data)
+            XCTAssertNotNil(NativeSVGRenderer.image(markup: fragment, size: CGSize(width: 100, height: 100)), "Native rendering failed for \(symbol)")
+            XCTAssertTrue(parser.parse(), "Invalid SVG for \(symbol): \(String(describing: parser.parserError))")
+        }
+    }
+
+    func testAnnotationConfigurationSurvivesBoardUpdates() {
+        let ground = Chessground()
+        let shape = DrawShape(origin: "e4", brush: nil,
+                              piece: Piece(role: .knight, color: .white),
+                              customSVG: DrawSVG(html: "<circle cx='50' cy='50' r='20'/>", center: .destination),
+                              pieceScale: 0.7, glyph: "?!", glyphStack: 1)
+        ground.setAutoShapes([shape])
+        ground.toggleOrientation()
+        XCTAssertEqual(ground.autoShapes, [shape])
+        XCTAssertEqual(ground.autoShapes.first?.pieceScale, 0.7)
+    }
+
     func testFENRoundTripWithPromotedPieceAndMetadata() {
         let fen = "8/2Q~5/8/8/8/8/8/4k3 w - - 0 1"
         let ground = Chessground(.init(fen: fen))
