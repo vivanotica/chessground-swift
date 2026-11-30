@@ -132,7 +132,7 @@ public struct ChessgroundBoard: View {
                         : ground.square(at: drag.location, in: bounds)
                     ground.setDrawingPreview(.init(origin: origin,
                                                    destination: destination == origin ? nil : destination,
-                                                   brush: "green"))
+                                                   brush: "green"), point: drag.location)
                 }
             }
             .onEnded { phase in
@@ -174,12 +174,12 @@ public struct ChessgroundBoard: View {
                             highlight(for: square)
                             if ground.showDestinations, let selected = ground.selected,
                                ground.canMove(selected, square) {
-                                Circle().fill(.black.opacity(0.18))
-                                    .frame(width: cell * 0.23, height: cell * 0.23)
+                                Circle().fill(Color(hex: "#14551e").opacity(0.5))
+                                    .frame(width: cell * 0.311, height: cell * 0.311)
                             } else if ground.showPremoveDestinations, let selected = ground.selected,
                                       ground.premoveDestinations(from: selected).contains(square) {
-                                Circle().fill(.black.opacity(0.16))
-                                    .frame(width: cell * 0.23, height: cell * 0.23)
+                                Circle().fill(Color(hex: "#141e55").opacity(0.5))
+                                    .frame(width: cell * 0.311, height: cell * 0.311)
                             }
                         }
                         .overlay(alignment: ground.ranksPosition == .left ? .topLeading : .topTrailing) {
@@ -271,14 +271,14 @@ public struct ChessgroundBoard: View {
         if ground.exploding.contains(square) {
             Color.orange.opacity(0.75)
         } else if ground.selected == square {
-            Color.yellow.opacity(0.5)
+            Color(hex: "#14551e").opacity(0.5)
         } else if ground.highlightCheck && ground.check == square {
             RadialGradient(colors: [.red.opacity(0.8), .red.opacity(0.15), .clear],
                            center: .center, startRadius: 0, endRadius: 32)
         } else if ground.currentPremove.map({ $0.origin == square || $0.destination == square }) == true {
-            Color.blue.opacity(0.35)
+            Color(hex: "#141e55").opacity(0.5)
         } else if ground.highlightLastMove && ground.lastMove?.contains(square) == true {
-            Color.yellow.opacity(0.27)
+            Color(hex: "#9bc700").opacity(0.41)
         } else if ground.customHighlights[square] != nil {
             Color.yellow.opacity(0.25)
         }
@@ -291,10 +291,14 @@ public struct ChessgroundBoard: View {
                 let origin = ground.center(of: shape.origin, in: bounds)
                 if let brushName = shape.brush {
                     let brush = ground.brushes[brushName] ?? DrawBrush(color: "#15781B")
-                    let color = Color(hex: brush.color).opacity(brush.opacity)
-                    let width = CGFloat(shape.lineWidth ?? brush.lineWidth) * bounds.width / 800
+                    let current = shape == ground.drawingPreview
+                    let color = Color(hex: brush.color).opacity(brush.opacity * (current ? 0.9 : 1))
+                    let width = CGFloat(shape.lineWidth ?? brush.lineWidth) * bounds.width / 512 * (current ? 0.85 : 1)
                     if let destination = shape.destination {
-                        let end = ground.center(of: destination, in: bounds)
+                        let target = current ? (ground.drawingPreviewPoint ?? ground.center(of: destination, in: bounds)) : ground.center(of: destination, in: bounds)
+                        let angle = atan2(target.y - origin.y, target.x - origin.x)
+                        let margin = bounds.width * 10 / 512
+                        let end = CGPoint(x: target.x - cos(angle) * margin, y: target.y - sin(angle) * margin)
                         var path = Path()
                         path.move(to: origin)
                         path.addLine(to: end)
@@ -304,21 +308,21 @@ public struct ChessgroundBoard: View {
                         }
                         context.stroke(path, with: .color(color),
                                        style: StrokeStyle(lineWidth: width, lineCap: .round))
-                        let angle = atan2(end.y - origin.y, end.x - origin.x)
-                        let arrowSize = bounds.width / 30
+                        func arrowPoint(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                            CGPoint(x: end.x + x * cos(angle) - y * sin(angle),
+                                    y: end.y + x * sin(angle) + y * cos(angle))
+                        }
                         var head = Path()
-                        head.move(to: end)
-                        head.addLine(to: CGPoint(x: end.x - arrowSize * cos(angle - .pi / 6),
-                                                 y: end.y - arrowSize * sin(angle - .pi / 6)))
-                        head.addLine(to: CGPoint(x: end.x - arrowSize * cos(angle + .pi / 6),
-                                                 y: end.y - arrowSize * sin(angle + .pi / 6)))
+                        head.move(to: arrowPoint(0.95 * width, 0))
+                        head.addLine(to: arrowPoint(-2.05 * width, -2 * width))
+                        head.addLine(to: arrowPoint(-2.05 * width, 2 * width))
                         head.closeSubpath()
                         context.fill(head, with: .color(color))
                     } else {
-                        let radius = bounds.width / 8 * 0.36
+                        let radius = bounds.width / 8 * (0.5 - 2.0 / 64)
                         let circle = Path(ellipseIn: CGRect(x: origin.x - radius, y: origin.y - radius,
                                                             width: radius * 2, height: radius * 2))
-                        context.stroke(circle, with: .color(color), lineWidth: width)
+                        context.stroke(circle, with: .color(color), lineWidth: bounds.width / 8 * (current ? 3 : 4) / 64)
                     }
                 }
                 if let label = shape.label {
@@ -333,6 +337,7 @@ public struct ChessgroundBoard: View {
                 }
             }
         }
+        .opacity(below ? 1 : 0.6)
         .allowsHitTesting(false)
     }
 
@@ -445,7 +450,7 @@ private final class DrawingEventView: NSView {
             : ground.square(at: point, in: rect) else { return }
         ground.setDrawingPreview(.init(origin: origin,
                                        destination: origin == destination ? nil : destination,
-                                       brush: brush))
+                                       brush: brush), point: point)
     }
 
     override func rightMouseUp(with event: NSEvent) {
