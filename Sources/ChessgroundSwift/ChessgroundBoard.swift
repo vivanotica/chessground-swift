@@ -139,7 +139,7 @@ public struct ChessgroundBoard: View {
                         : ground.square(at: drag.location, in: bounds)
                     ground.setDrawingPreview(.init(origin: origin,
                                                    destination: destination == origin ? nil : destination,
-                                                   brush: "green"), point: drag.location)
+                                                   brush: "green"))
                 }
             }
             .onEnded { phase in
@@ -302,7 +302,7 @@ public struct ChessgroundBoard: View {
                     let color = Color(hex: brush.color).opacity(brush.opacity * (current ? 0.9 : 1))
                     let width = CGFloat(shape.lineWidth ?? brush.lineWidth) * bounds.width / 512 * (current ? 0.85 : 1)
                     if let destination = shape.destination {
-                        let target = current ? (ground.drawingPreviewPoint ?? ground.center(of: destination, in: bounds)) : ground.center(of: destination, in: bounds)
+                        let target = ground.center(of: destination, in: bounds)
                         let angle = atan2(target.y - origin.y, target.x - origin.x)
                         let margin = bounds.width * 10 / 512
                         let end = CGPoint(x: target.x - cos(angle) * margin, y: target.y - sin(angle) * margin)
@@ -457,7 +457,7 @@ private final class DrawingEventView: NSView {
             : ground.square(at: point, in: rect) else { return }
         ground.setDrawingPreview(.init(origin: origin,
                                        destination: origin == destination ? nil : destination,
-                                       brush: brush), point: point)
+                                       brush: brush))
     }
 
     override func rightMouseUp(with event: NSEvent) {

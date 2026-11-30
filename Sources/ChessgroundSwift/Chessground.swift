@@ -17,7 +17,6 @@ public final class Chessground: ObservableObject {
     @Published public private(set) var currentPredrop: Drop?
     @Published public private(set) var shapes: [DrawShape] = []
     @Published public private(set) var autoShapes: [DrawShape] = []
-    @Published public private(set) var drawingPreviewPoint: CGPoint?
     @Published public private(set) var drawingPreview: DrawShape?
     @Published public private(set) var exploding: Set<Square> = []
     @Published public private(set) var dropModePiece: Piece?
@@ -464,8 +463,8 @@ public final class Chessground: ObservableObject {
     public func setShapes(_ value: [DrawShape]) { shapes = value }
     public func setAutoShapes(_ value: [DrawShape]) { autoShapes = value }
 
-    public func setDrawingPreview(_ shape: DrawShape?, point: CGPoint? = nil) {
-        drawingPreviewPoint = shape == nil ? nil : point
+    public func setDrawingPreview(_ shape: DrawShape?) {
+        guard drawingPreview != shape else { return }
         drawingPreview = shape
     }
 
